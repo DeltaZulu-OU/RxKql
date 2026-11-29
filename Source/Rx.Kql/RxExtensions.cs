@@ -34,7 +34,7 @@ namespace System.Reactive.Kql
                 var queryStatement = statementList.FirstOrDefault(x => x.Kind == SyntaxKind.ExpressionStatement);
             }
 
-            var lexicalTokens = TokenParser.ParseTokens(query, alwaysProduceEndToken: true);
+            var lexicalTokens = TokenParser.ParseTokens(query, ParseOptions.Default.WithAlwaysProduceEndTokens(true));
             string[] pipeline = SplitExpressions(lexicalTokens).ToArray();
             var result = source;
 
