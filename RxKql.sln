@@ -25,12 +25,18 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OpenTelemetry.RealTimeKQL",
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ServiceTelemetry", "Samples\ServiceTelemetry\ServiceTelemetry.csproj", "{C4A68289-5D5C-4CD2-8D60-42C57D7406F6}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "RxKql.Tests", "tests\RxKql.Tests\RxKql.Tests.csproj", "{56CD0FB6-F619-4746-AE01-21D4E8F23199}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
 		Release|Any CPU = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{56CD0FB6-F619-4746-AE01-21D4E8F23199}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{56CD0FB6-F619-4746-AE01-21D4E8F23199}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{56CD0FB6-F619-4746-AE01-21D4E8F23199}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{56CD0FB6-F619-4746-AE01-21D4E8F23199}.Release|Any CPU.Build.0 = Release|Any CPU
 		{8A1AD66E-16EE-4C17-8059-9BB9F60EFDAC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{8A1AD66E-16EE-4C17-8059-9BB9F60EFDAC}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{8A1AD66E-16EE-4C17-8059-9BB9F60EFDAC}.Release|Any CPU.ActiveCfg = Release|Any CPU

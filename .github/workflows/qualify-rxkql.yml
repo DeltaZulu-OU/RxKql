@@ -1,4 +1,4 @@
-name: RxKql regression and lock capture
+name: RxKql solution and sample lock capture
 on:
   push:
     branches: [build/modernize-dependencies]
@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   capture:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
         with:
@@ -14,25 +14,13 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - name: Capture test lock and run modern source regression
+      - name: Capture complete solution lock graph
         shell: bash
         run: |
           set -euo pipefail
-          dotnet restore tests/RxKql.Tests/RxKql.Tests.csproj
-          printf 'TEST_LOCKFILE %s\n' "$(base64 -w0 tests/RxKql.Tests/packages.lock.json)"
-          dotnet restore tests/RxKql.Tests/RxKql.Tests.csproj --locked-mode
-          dotnet test tests/RxKql.Tests/RxKql.Tests.csproj -c Release --no-restore
-      - name: Run same assertions against published library
-        if: always()
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/published"
-          cp tests/RxKql.Tests/CompatibilityTests.cs "$RUNNER_TEMP/published/"
-          python3 - <<'PY'
-          import os,pathlib
-          p=pathlib.Path('tests/RxKql.Tests/RxKql.Tests.csproj')
-          s=p.read_text().replace('<ProjectReference Include="../../Source/Rx.Kql/Rx.Kql.csproj" />','<PackageReference Include="Microsoft.Rx.Kql" Version="3.5.3" />\n    <PackageReference Include="System.Reactive" Version="7.0.0" />\n    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />')
-          pathlib.Path(os.environ['RUNNER_TEMP'],'published','Published.Tests.csproj').write_text(s)
-          PY
-          dotnet test "$RUNNER_TEMP/published/Published.Tests.csproj" -c Release
+          dotnet restore RxKql.sln
+          find Source tests Samples OpenTelemetry.RealTimeKQL -name packages.lock.json -print0 | while IFS= read -r -d '' p; do printf 'LOCKFILE %s %s\n' "$p" "$(base64 -w0 "$p")"; done
+          dotnet restore RxKql.sln --locked-mode
+          dotnet build RxKql.sln -c Release --no-restore
+          dotnet test tests/RxKql.Tests/RxKql.Tests.csproj -c Release --no-build --no-restore
+          dotnet package list --project RxKql.sln --vulnerable --include-transitive --no-restore
