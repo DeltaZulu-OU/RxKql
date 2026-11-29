@@ -1,12 +1,11 @@
-name: RxKql baseline and package provenance
+name: RxKql modern dependency capture
 on:
   push:
     branches: [build/modernize-dependencies]
 permissions:
   contents: read
-  packages: read
 jobs:
-  baseline:
+  capture:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -15,63 +14,13 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - name: Inspect source dependencies and licensing
+      - name: Restore and capture generated lock graph
         shell: bash
         run: |
           set -euo pipefail
-          git rev-parse HEAD
-          git log -8 --format='%h %s'
-          git tag --list
-          head -20 LICENSE
-          head -20 Source/Rx.Kql/LICENSE.txt
-          git grep -nE 'using (Microsoft.CSharp|System.Runtime.Caching|System.Data.HashFunction|Tx\.|System.Diagnostics|Newtonsoft.Json)' -- Source/Rx.Kql || true
-          dotnet --info
-      - name: Inspect deployed package and latest stable dependencies
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import hashlib,io,json,urllib.request,zipfile
-          from xml.etree import ElementTree as ET
-          base='https://api.nuget.org/v3-flatcontainer/'
-          ids=['microsoft.rx.kql','microsoft.azure.kusto.language','system.reactive','newtonsoft.json','system.runtime.caching','system.diagnostics.performancecounter','system.io.hashing','tx.windows','microsoft.csharp','system.data.hashfunction.xxhash','opentelemetry','opentelemetry.api','system.reactive.windows.forms']
-          for id in ids:
-              vs=json.load(urllib.request.urlopen(base+id+'/index.json'))['versions']
-              stable=[v for v in vs if '-' not in v]
-              print('LATEST_STABLE',id,stable[-1])
-          url=base+'microsoft.rx.kql/3.5.3/microsoft.rx.kql.3.5.3.nupkg'
-          data=urllib.request.urlopen(url).read()
-          print('PUBLISHED_SHA256',hashlib.sha256(data).hexdigest())
-          with zipfile.ZipFile(io.BytesIO(data)) as z:
-              print('PUBLISHED_FILES',z.namelist())
-              print('PUBLISHED_NUSPEC',z.read(next(n for n in z.namelist() if n.endswith('.nuspec'))).decode('utf-8-sig'))
-          PY
-      - name: Build inherited source with unchanged dependencies
-        shell: bash
-        run: |
-          set -euo pipefail
-          dotnet restore Source/Rx.Kql/Rx.Kql.csproj -p:TargetFrameworks=net10.0
-          dotnet list Source/Rx.Kql/Rx.Kql.csproj package --include-transitive --no-restore
+          git grep -nE 'MemoryCache|ObjectCache|CacheItem|Tx\.|PerformanceCounter|SecurityPermission' -- Source/Rx.Kql || true
+          dotnet restore Source/Rx.Kql/Rx.Kql.csproj
+          printf 'LOCKFILE %s\n' "$(base64 -w0 Source/Rx.Kql/packages.lock.json)"
           dotnet list Source/Rx.Kql/Rx.Kql.csproj package --vulnerable --include-transitive --no-restore
-          dotnet build Source/Rx.Kql/Rx.Kql.csproj -c Release --no-restore -p:TargetFrameworks=net10.0
-  agent-baseline:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          repository: DeltaZulu-OU/DeltaZulu.Agent
-          ref: 68035d27d9b199ece5f44e4ab307fc4c882158f9
-          submodules: recursive
-          persist-credentials: false
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-      - name: Run deployed-package Agent baseline
-        shell: bash
-        env:
-          NuGetPackageSourceCredentials_deltazulu-github: Username=${{ github.actor }};Password=${{ secrets.GITHUB_TOKEN }};ValidAuthenticationTypes=Basic
-        run: |
-          set -euo pipefail
-          dotnet restore DeltaZulu.Agent.slnx --locked-mode
-          dotnet build DeltaZulu.Agent.slnx -c Release --no-restore
-          dotnet test DeltaZulu.Agent.slnx -c Release --no-build --no-restore
+          dotnet build Source/Rx.Kql/Rx.Kql.csproj -c Release --no-restore
+          dotnet pack Source/Rx.Kql/Rx.Kql.csproj -c Release --no-build --no-restore -p:PackageVersion=3.5.3-qualification -o candidate
