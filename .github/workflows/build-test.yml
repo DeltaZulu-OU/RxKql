@@ -50,5 +50,5 @@ jobs:
           output=$(dotnet package list --project Samples/MouseMove/MouseMove.csproj --vulnerable --include-transitive --no-restore)
           printf '%s\n' "$output"
           grep -q 'has no vulnerable packages' <<< "$output"
-      - name: Pack isolated candidate (no publication)
-        run: dotnet pack Source/Rx.Kql/Rx.Kql.csproj -c Release --no-build --no-restore -p:PackageVersion=3.5.3-qualification -o candidate
+      - name: Pack release-identity candidate (no publication)
+        run: dotnet pack Source/Rx.Kql/Rx.Kql.csproj -c Release --no-build --no-restore -o candidate

@@ -5,17 +5,20 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <Platforms>AnyCPU</Platforms>
     <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
-    <RepositoryUrl>https://github.com/microsoft/RxKql</RepositoryUrl>
-    <Authors>Microsoft</Authors>
+    <RepositoryUrl>https://github.com/DeltaZulu-OU/RxKql</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <PackageProjectUrl>https://github.com/DeltaZulu-OU/RxKql</PackageProjectUrl>
+    <PackageLicenseFile>LICENSE.txt</PackageLicenseFile>
+    <PackageReadmeFile>PACKAGE_README.md</PackageReadmeFile>
+    <Copyright>Copyright (c) Microsoft Corporation and contributors.</Copyright>
+    <Authors>Microsoft;DeltaZulu OÜ</Authors>
     <Description>Library for executing Kusto-Azure Data Explorer queries on live streams of data</Description>
     <PackageReleaseNotes>Library for executing Kusto-Azure Data Explorer queries on live streams of data</PackageReleaseNotes>
     <PackageTags>Rx.Kql</PackageTags>
-    <Version>3.5.2</Version>
-    <Id>Microsoft.Rx.Kql</Id>
+    <Version>1.0.0</Version>
+    <PackageId>DeltaZulu.Rx.Kql</PackageId>
     <AssemblyName>Microsoft.Rx.Kql</AssemblyName>
-    <GenerateAssemblyVersionAttribute>false</GenerateAssemblyVersionAttribute>
-    <GenerateAssemblyFileVersionAttribute>false</GenerateAssemblyFileVersionAttribute>
-    <GenerateAssemblyInformationalVersionAttribute>false</GenerateAssemblyInformationalVersionAttribute>
     <ApplicationIcon>rxpublic.ico</ApplicationIcon>
   </PropertyGroup>
 
@@ -26,4 +29,10 @@
     <PackageReference Include="System.Reactive" Version="7.0.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="LICENSE.txt" Pack="true" PackagePath="" />
+    <None Include="../../LICENSE" Pack="true" PackagePath="LICENSE-APACHE-2.0.txt" />
+    <None Update="NOTICE.txt" Pack="true" PackagePath="" />
+    <None Update="PACKAGE_README.md" Pack="true" PackagePath="" />
+  </ItemGroup>
 </Project>
