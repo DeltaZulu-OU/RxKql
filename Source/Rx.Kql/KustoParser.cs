@@ -526,7 +526,7 @@ namespace System.Reactive.Kql
             KustoCode query;
             lock (parserLock)
             {
-                query = KustoCode.Parse(extend);
+                query = KustoCode.Parse("Source | " + extend);
             }
 
             var diagnostics = query.GetSyntaxDiagnostics()
@@ -538,7 +538,7 @@ namespace System.Reactive.Kql
                 throw new QueryParsingException($"Error parsing expression {extend}: {errors}");
             }
 
-            var syntax = query.Syntax.GetDescendants<Statement>()[0];
+            var syntax = query.Syntax.GetDescendants<Kusto.Language.Syntax.ExtendOperator>()[0];
             return syntax.Accept(new ListRxKqlScalarValueConverter());
         }
 
