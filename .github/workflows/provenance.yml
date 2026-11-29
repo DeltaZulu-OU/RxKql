@@ -1,0 +1,78 @@
+name: Published library provenance and API inventory
+on:
+  push:
+    branches: [build/modernize-dependencies]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Inspect upstream history and published package licence
+        shell: bash
+        run: |
+          set -euo pipefail
+          git ls-remote --tags https://github.com/microsoft/RxKql.git
+          git log --format='%H %ad %s' --date=short -15 b57b6a44
+          git log --format='%H %ad %s' --date=short -- LICENSE Source/Rx.Kql/LICENSE.txt Source/Rx.Kql/Rx.Kql.csproj
+          python3 - <<'PY'
+          import hashlib,io,pathlib,urllib.request,zipfile
+          url='https://api.nuget.org/v3-flatcontainer/microsoft.rx.kql/3.5.3/microsoft.rx.kql.3.5.3.nupkg'
+          data=urllib.request.urlopen(url).read()
+          print('PUBLISHED_SHA256',hashlib.sha256(data).hexdigest())
+          with zipfile.ZipFile(io.BytesIO(data)) as z:
+              lic=z.read('LICENSE.txt')
+              print('PUBLISHED_LICENSE',lic.decode('utf-8-sig'))
+              print('MIT_LICENSE_MATCH',lic.decode('utf-8-sig').replace('\r\n','\n').strip()==pathlib.Path('Source/Rx.Kql/LICENSE.txt').read_text(encoding='utf-8-sig').strip())
+              print('NUSPEC',z.read('Microsoft.Rx.Kql.nuspec').decode('utf-8-sig'))
+          PY
+      - name: Compare public API and assembly identity in separate processes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/old" "$RUNNER_TEMP/new"
+          cat > "$RUNNER_TEMP/old/Inspect.csproj" <<'XML'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+            <ItemGroup>
+              <PackageReference Include="Microsoft.Rx.Kql" Version="3.5.3" />
+              <PackageReference Include="System.Reactive" Version="7.0.0" />
+              <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+            </ItemGroup>
+          </Project>
+          XML
+          cat > "$RUNNER_TEMP/new/Inspect.csproj" <<XML
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+            <ItemGroup><ProjectReference Include="$GITHUB_WORKSPACE/Source/Rx.Kql/Rx.Kql.csproj" /></ItemGroup>
+          </Project>
+          XML
+          cat > "$RUNNER_TEMP/old/Program.cs" <<'CS'
+          using System.Reflection;
+          using System.Reactive.Kql;
+          var assembly = typeof(KqlNode).Assembly;
+          Console.WriteLine("ASSEMBLY " + assembly.FullName);
+          Console.WriteLine("FILEVERSION " + assembly.GetCustomAttribute<AssemblyFileVersionAttribute>()?.Version);
+          Console.WriteLine("INFORMATIONAL " + assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion);
+          foreach (var t in assembly.GetExportedTypes().OrderBy(t => t.FullName))
+          {
+              Console.WriteLine("API TYPE " + t.FullName + " : " + t.BaseType);
+              foreach (var m in t.GetMembers(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly).OrderBy(m => m.ToString()))
+                  Console.WriteLine("API MEMBER " + t.FullName + " " + m.MemberType + " " + m);
+          }
+          CS
+          cp "$RUNNER_TEMP/old/Program.cs" "$RUNNER_TEMP/new/Program.cs"
+          for variant in old new; do
+            dotnet run --project "$RUNNER_TEMP/$variant/Inspect.csproj" -c Release > "$RUNNER_TEMP/$variant.txt"
+            grep -E '^(ASSEMBLY|FILEVERSION|INFORMATIONAL)' "$RUNNER_TEMP/$variant.txt"
+            grep '^API ' "$RUNNER_TEMP/$variant.txt" | sort > "$RUNNER_TEMP/$variant.api"
+            wc -l "$RUNNER_TEMP/$variant.api"
+          done
+          diff -u "$RUNNER_TEMP/old.api" "$RUNNER_TEMP/new.api" || test "$?" = 1
