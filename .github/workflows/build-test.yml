@@ -31,7 +31,24 @@ jobs:
         run: dotnet build RxKql.sln -c Release --no-restore -p:EnableWindowsTargeting=true
       - name: Regression tests
         run: dotnet test tests/RxKql.Tests/RxKql.Tests.csproj -c Release --no-build --no-restore
-      - name: Audit all project graphs
-        run: dotnet package list --project RxKql.sln --vulnerable --include-transitive --no-restore
+      - name: Audit portable project graphs
+        shell: bash
+        run: |
+          set -euo pipefail
+          for project in Source/Rx.Kql/Rx.Kql.csproj tests/RxKql.Tests/RxKql.Tests.csproj OpenTelemetry.RealTimeKQL/OpenTelemetry.RealTimeKQL.csproj Samples/MultiQuery/MultiQuery.csproj Samples/ServiceTelemetry/ServiceTelemetry.csproj; do
+            output=$(dotnet package list --project "$project" --vulnerable --include-transitive --no-restore)
+            printf '%s\n' "$output"
+            grep -q 'has no vulnerable packages' <<< "$output"
+          done
+      # The package-list command does not evaluate the Windows-only project on non-Windows hosts.
+      # The full solution is still restored and cross-built on all three hosts above.
+      - name: Audit Windows Forms sample graph
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          output=$(dotnet package list --project Samples/MouseMove/MouseMove.csproj --vulnerable --include-transitive --no-restore)
+          printf '%s\n' "$output"
+          grep -q 'has no vulnerable packages' <<< "$output"
       - name: Pack isolated candidate (no publication)
         run: dotnet pack Source/Rx.Kql/Rx.Kql.csproj -c Release --no-build --no-restore -p:PackageVersion=3.5.3-qualification -o candidate
