@@ -31,7 +31,7 @@
 
   <ItemGroup>
     <None Update="LICENSE.txt" Pack="true" PackagePath="" />
-    <None Include="../../LICENSE" Pack="true" PackagePath="LICENSE-APACHE-2.0.txt" />
+    <None Include="../../LICENSE" Pack="true" PackagePath="licenses/Apache-2.0/" />
     <None Update="NOTICE.txt" Pack="true" PackagePath="" />
     <None Update="PACKAGE_README.md" Pack="true" PackagePath="" />
   </ItemGroup>

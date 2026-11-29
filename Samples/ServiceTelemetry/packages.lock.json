@@ -205,7 +205,7 @@
         "resolved": "7.0.0",
         "contentHash": "VYaSP2Kt+45GFnr3q7c/b4awT48VvueOJV4jPjdUXi5MxC9mSUy+HkJYtm8rGZ6fC3tNHG9gBu/YwNAR/FYqhg=="
       },
-      "Microsoft.Rx.Kql": {
+      "DeltaZulu.Rx.Kql": {
         "type": "Project",
         "dependencies": {
           "Microsoft.Azure.Kusto.Language": "[12.4.1, 12.4.1]",
@@ -217,7 +217,7 @@
       "opentelemetry.realtimekql": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.Rx.Kql": "[3.5.2, )",
+          "DeltaZulu.Rx.Kql": "[1.0.0, )",
           "OpenTelemetry": "[1.21.0, )",
           "OpenTelemetry.Api": "[1.21.0, )"
         }

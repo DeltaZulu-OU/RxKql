@@ -1,6 +1,6 @@
 DeltaZulu.Rx.Kql is a maintained fork of Microsoft Rx.Kql (https://github.com/microsoft/RxKql).
 Upstream source baseline: b57b6a44dba6939d94f4d906f96be2443cb4a0bd.
 Copyright (c) Microsoft Corporation. Original library copyright and MIT licence are in LICENSE.txt.
-The inherited repository-level Apache License 2.0 is included unchanged as LICENSE-APACHE-2.0.txt. This notice does not relicense upstream code or claim that the licences are interchangeable.
+The inherited repository-level Apache License 2.0 is included unchanged as licenses/Apache-2.0/LICENSE. This notice does not relicense upstream code or claim that the licences are interchangeable.
 DeltaZulu modifications: .NET 10 and dependency upgrades, Kusto parser and visitor adaptation, packaging, CI and regression tests. This is not an official Microsoft package.
 The published Microsoft.Rx.Kql 3.5.3 assembly is Microsoft-signed; this package retains the simple assembly name and namespaces but is unsigned. Recompile consumers; do not replace the signed DLL in place.
