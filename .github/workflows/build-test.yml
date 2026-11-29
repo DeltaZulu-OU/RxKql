@@ -24,7 +24,9 @@ jobs:
         run: dotnet restore RxKql.sln --locked-mode -p:EnableWindowsTargeting=true
       - name: Verify committed locks
         shell: bash
-        run: test -z "$(git status --porcelain --untracked-files=all -- ':(glob)**/packages.lock.json')"
+        run: |
+          changes=$(git status --porcelain --untracked-files=all -- ':(glob)**/packages.lock.json')
+          if [ -n "$changes" ]; then printf '%s\n' "$changes"; git diff -- ':(glob)**/packages.lock.json'; exit 1; fi
       - name: Build solution including samples
         run: dotnet build RxKql.sln -c Release --no-restore -p:EnableWindowsTargeting=true
       - name: Regression tests
