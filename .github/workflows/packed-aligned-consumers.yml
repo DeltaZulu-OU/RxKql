@@ -41,6 +41,10 @@ jobs:
           s=p.read_text()
           assert 'Include="Microsoft.Azure.Kusto.Language" Version="9.2.0"' in s
           p.write_text(s.replace('Include="Microsoft.Azure.Kusto.Language" Version="9.2.0"','Include="Microsoft.Azure.Kusto.Language" Version="[12.4.1]"'))
+          p=Path('tests/DeltaZulu.Kql.Tests/DeltaZulu.Kql.Tests.csproj')
+          s=p.read_text()
+          assert 'VersionOverride="[9.2.0]"' in s
+          p.write_text(s.replace('VersionOverride="[9.2.0]"','VersionOverride="[12.4.1]"').replace('>9.2.0</KustoLanguageUnderTest>','>12.4.1</KustoLanguageUnderTest>'))
           PY
           dotnet restore DeltaZulu.Kql.slnx --force-evaluate -p:RestoreLockedMode=false
           dotnet restore DeltaZulu.Kql.slnx --locked-mode
