@@ -1,0 +1,35 @@
+name: Build and test
+on:
+  push:
+    branches: [main, build/modernize-dependencies]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Locked solution restore
+        run: dotnet restore RxKql.sln --locked-mode -p:EnableWindowsTargeting=true
+      - name: Verify committed locks
+        shell: bash
+        run: test -z "$(git status --porcelain --untracked-files=all -- ':(glob)**/packages.lock.json')"
+      - name: Build solution including samples
+        run: dotnet build RxKql.sln -c Release --no-restore -p:EnableWindowsTargeting=true
+      - name: Regression tests
+        run: dotnet test tests/RxKql.Tests/RxKql.Tests.csproj -c Release --no-build --no-restore
+      - name: Audit all project graphs
+        run: dotnet package list --project RxKql.sln --vulnerable --include-transitive --no-restore
+      - name: Pack isolated candidate (no publication)
+        run: dotnet pack Source/Rx.Kql/Rx.Kql.csproj -c Release --no-build --no-restore -p:PackageVersion=3.5.3-qualification -o candidate

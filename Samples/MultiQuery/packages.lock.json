@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0": {
+      "Microsoft.Azure.Kusto.Language": {
+        "type": "Transitive",
+        "resolved": "12.4.1",
+        "contentHash": "dGBoTUv6G3060cLgWQwqHeKr5afhgXV+cMp0s8hBI8VHXt1EUgP9AqXgbJtnJFH8dmKUppX1YSzJpm5gFUQgVw=="
+      },
+      "Microsoft.NETCore.Platforms": {
+        "type": "Transitive",
+        "resolved": "1.1.0",
+        "contentHash": "kz0PEW2lhqygehI/d6XsPCQzD7ff7gUJaVGPVETX611eadGsA3A877GdSlU0LRVMCTH/+P3o2iDTak+S08V2+A=="
+      },
+      "NETStandard.Library": {
+        "type": "Transitive",
+        "resolved": "1.6.1",
+        "contentHash": "WcSp3+vP+yHNgS8EV5J7pZ9IRpeDuARBPN28by8zqff1wJQXm26PVU8L3/fYLBJVU7BtDyqNVWq2KlCVvSSR4A==",
+        "dependencies": {
+          "Microsoft.NETCore.Platforms": "1.1.0"
+        }
+      },
+      "Newtonsoft.Json": {
+        "type": "Transitive",
+        "resolved": "13.0.4",
+        "contentHash": "pdgNNMai3zv51W5aq268sujXUyx7SNdE2bj1wZcWjAQrKMFZV260lbqYop1d2GM67JI1huLRwxo9ZqnfF/lC6A=="
+      },
+      "System.Data.HashFunction.Core": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "EOb5GB6QTumYBvl0P/uL1m8hVkUwdwnIiwYPzfRKn+zZPtVkruyOrl/cMnNOGRny68xkswvOSo9NytWoR/6ABw==",
+        "dependencies": {
+          "NETStandard.Library": "1.6.1",
+          "System.Data.HashFunction.Interfaces": "2.0.0"
+        }
+      },
+      "System.Data.HashFunction.Interfaces": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "ESxg15JHcRWXfRgzVUF8FhRZ1xAuXo6zgaL4kCdB9DV2cnrAwRGiycCMlMsfOLXOMrkHZZbcBuKlO8pyxDCCOg==",
+        "dependencies": {
+          "NETStandard.Library": "1.6.1"
+        }
+      },
+      "System.Data.HashFunction.xxHash": {
+        "type": "Transitive",
+        "resolved": "2.0.0",
+        "contentHash": "i1lanZeN7x1vIo9b8YCEKfF3iCr+uz66e/dmudfv88UEU2VBWthxpPvZNIZo4+Wx4hYpvbvYACWRCPyeCuYwiA==",
+        "dependencies": {
+          "NETStandard.Library": "1.6.1",
+          "System.Data.HashFunction.Core": "2.0.0"
+        }
+      },
+      "System.Reactive": {
+        "type": "Transitive",
+        "resolved": "7.0.0",
+        "contentHash": "VYaSP2Kt+45GFnr3q7c/b4awT48VvueOJV4jPjdUXi5MxC9mSUy+HkJYtm8rGZ6fC3tNHG9gBu/YwNAR/FYqhg=="
+      },
+      "Microsoft.Rx.Kql": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.Azure.Kusto.Language": "[12.4.1, 12.4.1]",
+          "Newtonsoft.Json": "[13.0.4, )",
+          "System.Data.HashFunction.xxHash": "[2.0.0, )",
+          "System.Reactive": "[7.0.0, )"
+        }
+      }
+    }
+  }
+}
