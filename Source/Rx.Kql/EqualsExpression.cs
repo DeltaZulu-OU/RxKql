@@ -19,13 +19,19 @@ namespace System.Reactive.Kql
             var leftVal = Left.GetValue(value);
             var rightVal = Right.GetValue(value);
 
+            // KQL equality and inequality have explicit nullable operand semantics.
+            if (leftVal == null && rightVal == null)
+                return null;
+            if (leftVal == null || rightVal == null)
+                return Operator switch
+                {
+                    "==" => false,
+                    "!=" => true,
+                    _ => throw new InvalidOperationException(Operator)
+                };
+
             switch (leftVal)
             {
-                //null checks
-                case null when Operator == "==":
-                    return rightVal == null;
-                case null when Operator == "!=":
-                    return rightVal != null;
 
                 case bool b:
                     return CheckEquals(b, Convert.ToBoolean(rightVal));

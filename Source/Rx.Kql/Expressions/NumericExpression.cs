@@ -15,8 +15,13 @@ namespace System.Reactive.Kql.Expressions
     {
         public override object GetValue(IDictionary<string, object> evt)
         {
-            var leftValue = RxKqlCommonFunctions.ParseNumericExpressionItem(Left.GetValue(evt).ToString());
-            var rightValue = RxKqlCommonFunctions.ParseNumericExpressionItem(Right.GetValue(evt).ToString());
+            var left = Left.GetValue(evt);
+            var right = Right.GetValue(evt);
+            if (left == null || right == null)
+                return null;
+
+            var leftValue = RxKqlCommonFunctions.ParseNumericExpressionItem(left.ToString());
+            var rightValue = RxKqlCommonFunctions.ParseNumericExpressionItem(right.ToString());
 
             if (leftValue is int || leftValue is long || leftValue is double)
             {

@@ -23,7 +23,9 @@ namespace System.Reactive.Kql
 
         public override object GetValue(IDictionary<string, object> evt)
         {
-            return evt.TryGetValue(Value, out object retVal) ? retVal ?? string.Empty : string.Empty;
+            // Preserve a supplied null. Missing unbound fields retain their existing behavior
+            // until the schema-aware caller supplies the appropriate query carrier.
+            return evt.TryGetValue(Value, out object retVal) ? retVal : string.Empty;
         }
 
         public override string ToString()

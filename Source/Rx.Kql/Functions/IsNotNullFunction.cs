@@ -23,7 +23,7 @@ namespace System.Reactive.Kql.Functions
         public override object GetValue(IDictionary<string, object> evt)
         {
             var arg = Arguments[0].GetValue(evt);
-            return !(arg == null || (arg is string && string.IsNullOrEmpty((string)arg)));
+            return arg != null;
         }
     }
 }

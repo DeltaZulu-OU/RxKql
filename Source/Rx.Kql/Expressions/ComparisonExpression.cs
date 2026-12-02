@@ -18,6 +18,8 @@ namespace System.Reactive.Kql.Expressions
         {
             var leftVal = Left.GetValue(evt);
             var rightVal = Right.GetValue(evt);
+            if (leftVal == null || rightVal == null)
+                return null;
             
             if (leftVal is ushort)
             {
