@@ -245,6 +245,52 @@ public sealed class ScalarNullSemanticsTests
         Assert.AreEqual(expected, new WhereOperator(expression).Evaluate(row));
     }
 
+    [TestMethod]
+    public void DecimalArithmeticPreservesCarrierAndPrecision()
+    {
+        var row = Row();
+        row["Amount"] = 9007199254740992.01m;
+        row["Cent"] = 0.01m;
+        row["Two"] = 2L;
+        IDictionary<string, object> result = new ProjectOperator("Sum = Amount + Cent, Difference = Amount - Cent, Product = Cent * Two, Quotient = Cent / Two, Reverse = Two * Cent").Project(row);
+        Assert.AreEqual(9007199254740992.02m, result["Sum"]);
+        Assert.AreEqual(9007199254740992.00m, result["Difference"]);
+        Assert.AreEqual(0.02m, result["Product"]);
+        Assert.AreEqual(0.005m, result["Quotient"]);
+        Assert.AreEqual(0.02m, result["Reverse"]);
+    }
+
+    [TestMethod]
+    [DataRow("One < Fraction", true)]
+    [DataRow("Fraction > One", true)]
+    [DataRow("One == Fraction", false)]
+    [DataRow("Fraction == One", false)]
+    [DataRow("One in (Fraction)", false)]
+    [DataRow("Fraction in (One)", false)]
+    [DataRow("One !in (Fraction)", true)]
+    public void DecimalAndIntegerComparisonIsSymmetric(string expression, bool expected)
+    {
+        var row = Row();
+        row["One"] = 1L;
+        row["Fraction"] = 1.25m;
+        IDictionary<string, object> result = new ProjectOperator("Result = " + expression).Project(row);
+        Assert.AreEqual(expected, result["Result"]);
+        Assert.AreEqual(expected, new WhereOperator(expression).Evaluate(row));
+    }
+
+    [TestMethod]
+    public void RealDivisionPreservesSpecialValues()
+    {
+        var row = Row();
+        row["Zero"] = 0.0d;
+        row["Positive"] = 1.0d;
+        row["Negative"] = -1.0d;
+        IDictionary<string, object> result = new ProjectOperator("Nan = Zero / Zero, PosInf = Positive / Zero, NegInf = Negative / Zero").Project(row);
+        Assert.IsTrue(double.IsNaN((double)result["Nan"]));
+        Assert.AreEqual(double.PositiveInfinity, result["PosInf"]);
+        Assert.AreEqual(double.NegativeInfinity, result["NegInf"]);
+    }
+
     private static Dictionary<string, object> Row() => new(StringComparer.Ordinal)
     {
         ["Number"] = null,
