@@ -21,16 +21,23 @@ namespace System.Reactive.Kql.Expressions
         {
             var left = Left.GetValue(evt);
             var right = Right.GetValue(evt);
-            if (!RxKqlCommonFunctions.TryConvert<bool>(left, out var leftBool))
+            bool? leftBool = null;
+            bool? rightBool = null;
+            if (left != null)
             {
-                throw new EvaluationTypeMismatchException($"Cannot convert value {left} to bool");
+                if (!RxKqlCommonFunctions.TryConvert<bool>(left, out var converted))
+                    throw new EvaluationTypeMismatchException($"Cannot convert value {left} to bool");
+                leftBool = converted;
             }
-            if (!RxKqlCommonFunctions.TryConvert<bool>(right, out var rightBool))
+            if (right != null)
             {
-                throw new EvaluationTypeMismatchException($"Cannot convert value {right} to bool");
+                if (!RxKqlCommonFunctions.TryConvert<bool>(right, out var converted))
+                    throw new EvaluationTypeMismatchException($"Cannot convert value {right} to bool");
+                rightBool = converted;
             }
 
-            return leftBool && rightBool;
+            // Nullable Boolean operators implement KQL's three-valued truth table.
+            return leftBool & rightBool;
         }
     }
 }

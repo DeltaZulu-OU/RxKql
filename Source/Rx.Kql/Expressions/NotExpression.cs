@@ -17,6 +17,8 @@ namespace System.Reactive.Kql
         public override object GetValue(IDictionary<string, object> evt)
         {
             var value = Arguments[0].GetValue(evt);
+            if (value == null)
+                return null;
             if (!RxKqlCommonFunctions.TryConvert<bool>(value, out var result))
             {
                 throw new EvaluationTypeMismatchException($"Cannot convert value {value} to bool");
