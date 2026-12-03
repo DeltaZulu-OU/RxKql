@@ -106,6 +106,51 @@ public sealed class ScalarNullSemanticsTests
         Assert.AreEqual(2L, output["ID"]);
     }
 
+    [TestMethod]
+    [DataRow("Unknown and TrueValue", null)]
+    [DataRow("TrueValue and Unknown", null)]
+    [DataRow("Unknown and FalseValue", false)]
+    [DataRow("FalseValue and Unknown", false)]
+    [DataRow("Unknown and Unknown", null)]
+    [DataRow("Unknown or TrueValue", true)]
+    [DataRow("TrueValue or Unknown", true)]
+    [DataRow("Unknown or FalseValue", null)]
+    [DataRow("FalseValue or Unknown", null)]
+    [DataRow("Unknown or Unknown", null)]
+    [DataRow("not(Unknown)", null)]
+    [DataRow("not(TrueValue)", false)]
+    [DataRow("not(FalseValue)", true)]
+    [DataRow("TrueValue and TrueValue", true)]
+    [DataRow("TrueValue and FalseValue", false)]
+    [DataRow("FalseValue and TrueValue", false)]
+    [DataRow("FalseValue and FalseValue", false)]
+    [DataRow("TrueValue or TrueValue", true)]
+    [DataRow("TrueValue or FalseValue", true)]
+    [DataRow("FalseValue or TrueValue", true)]
+    [DataRow("FalseValue or FalseValue", false)]
+    public void LogicalExpressionsPreserveNullableBooleanTruthTable(string expression, bool? expected)
+    {
+        var row = Row();
+        row["Unknown"] = null;
+        row["TrueValue"] = true;
+        row["FalseValue"] = false;
+        IDictionary<string, object> projected = new ProjectOperator("Result = " + expression).Project(row);
+        Assert.AreEqual((object)expected, projected["Result"]);
+        Assert.AreEqual(expected == true, new WhereOperator(expression).Evaluate(row));
+    }
+
+    [TestMethod]
+    [DataRow("not(Number > 0)")]
+    [DataRow("not(Number == Number)")]
+    [DataRow("(Number > 0) and (Value > 0)")]
+    [DataRow("(Number > 0) or (Value < 0)")]
+    public void ComposedNullablePredicatesRemainNull(string expression)
+    {
+        IDictionary<string, object> projected = new ProjectOperator("Result = " + expression).Project(Row());
+        Assert.IsNull(projected["Result"]);
+        Assert.IsFalse(new WhereOperator(expression).Evaluate(Row()));
+    }
+
     private static Dictionary<string, object> Row() => new(StringComparer.Ordinal)
     {
         ["Number"] = null,
