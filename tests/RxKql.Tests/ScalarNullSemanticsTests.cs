@@ -169,6 +169,36 @@ public sealed class ScalarNullSemanticsTests
         Assert.AreEqual(expected == true, new WhereOperator(expression).Evaluate(Row()));
     }
 
+    [TestMethod]
+    [DataRow("Fraction > One", true)]
+    [DataRow("One < Fraction", true)]
+    [DataRow("Fraction <= One", false)]
+    [DataRow("One >= Fraction", false)]
+    [DataRow("One == Fraction", false)]
+    [DataRow("Fraction == One", false)]
+    [DataRow("One != Fraction", true)]
+    [DataRow("Fraction != One", true)]
+    [DataRow("Small < Large", true)]
+    [DataRow("Large > Small", true)]
+    [DataRow("Small == Large", false)]
+    [DataRow("Large == Small", false)]
+    [DataRow("Small == One", true)]
+    [DataRow("Exact < Next", true)]
+    [DataRow("Exact == Next", false)]
+    public void NumericComparisonsRespectCanonicalCarriers(string expression, bool expected)
+    {
+        var row = Row();
+        row["Fraction"] = 1.25d;
+        row["One"] = 1L;
+        row["Small"] = 1;
+        row["Large"] = (long)int.MaxValue + 1;
+        row["Exact"] = 9007199254740992L;
+        row["Next"] = 9007199254740993L;
+        Assert.AreEqual(expected, new WhereOperator(expression).Evaluate(row));
+        IDictionary<string, object> projected = new ProjectOperator("Result = " + expression).Project(row);
+        Assert.AreEqual(expected, projected["Result"]);
+    }
+
     private static Dictionary<string, object> Row() => new(StringComparer.Ordinal)
     {
         ["Number"] = null,
