@@ -151,6 +151,24 @@ public sealed class ScalarNullSemanticsTests
         Assert.IsFalse(new WhereOperator(expression).Evaluate(Row()));
     }
 
+    [TestMethod]
+    [DataRow("Number in (0, 1)", false)]
+    [DataRow("Number !in (0, 1)", true)]
+    [DataRow("Number in (Number, 0)", null)]
+    [DataRow("Number !in (Number, 0)", null)]
+    [DataRow("Value in (Number, 42)", true)]
+    [DataRow("Value !in (Number, 42)", false)]
+    [DataRow("Value in (Number, 0)", false)]
+    [DataRow("Value !in (Number, 0)", true)]
+    [DataRow("Value in (42, 0)", true)]
+    [DataRow("Value !in (42, 0)", false)]
+    public void MembershipExpressionsRespectNullableEquality(string expression, bool? expected)
+    {
+        IDictionary<string, object> projected = new ProjectOperator("Result = " + expression).Project(Row());
+        Assert.AreEqual((object)expected, projected["Result"]);
+        Assert.AreEqual(expected == true, new WhereOperator(expression).Evaluate(Row()));
+    }
+
     private static Dictionary<string, object> Row() => new(StringComparer.Ordinal)
     {
         ["Number"] = null,
