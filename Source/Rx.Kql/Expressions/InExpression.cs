@@ -24,18 +24,32 @@ namespace System.Reactive.Kql.Expressions
 
         public override object GetValue(IDictionary<string, object> evt)
         {
-            var leftVal = Left.GetValue(evt);
-            var rightVals = Right.Select(s => s.GetValue(evt));
-            return rightVals.Where(e => EqualsMaybeCS(leftVal, e)).Any();
+            return EvaluateMembership(Left.GetValue(evt), Right.Select(s => s.GetValue(evt)), CaseInsensitive);
         }
 
-        private bool EqualsMaybeCS(object a, object b)
+        internal static bool? EvaluateMembership(object left, IEnumerable<object> right, bool caseInsensitive)
         {
-            if (CaseInsensitive)
+            bool unknown = false;
+            foreach (var value in right)
             {
-                return string.Compare(a.ToString(), b.ToString(), true, CultureInfo.InvariantCulture) == 0;
+                if (left == null && value == null)
+                {
+                    unknown = true;
+                    continue;
+                }
+
+                if (left == null || value == null)
+                    continue;
+
+                bool match = caseInsensitive
+                    ? string.Compare(left.ToString(), value.ToString(), true, CultureInfo.InvariantCulture) == 0
+                    : RxKqlCommonFunctions.TryConvert(value, left.GetType(), out var converted) && left.Equals(converted);
+                if (match)
+                    return true;
             }
-            return RxKqlCommonFunctions.TryConvert(b, a.GetType(), out var bConverted) && a.Equals(bConverted);
+
+            // Membership is a logical OR of nullable equality comparisons.
+            return unknown ? (bool?)null : false;
         }
 
         public override string ToString()
