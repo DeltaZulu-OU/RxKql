@@ -291,6 +291,108 @@ public sealed class ScalarNullSemanticsTests
         Assert.AreEqual(double.NegativeInfinity, result["NegInf"]);
     }
 
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("de-DE")]
+    [DataRow("fr-FR")]
+    public void CanonicalNumericEvaluationIsCultureIndependent(string cultureName)
+    {
+        var original = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo(cultureName);
+            var row = Row();
+            row["Large"] = 9007199254740993L;
+            row["One"] = 1;
+            row["Fraction"] = 1.25d;
+            row["Amount"] = 1234.56m;
+            row["Cent"] = 0.01m;
+            var result = new ProjectOperator("Integral = Large + One, Mixed = One + Fraction, Money = Amount + Cent, Ordered = One < Fraction, Member = One in (Fraction)").Project(row);
+            Assert.AreEqual(9007199254740994L, result["Integral"]);
+            Assert.AreEqual(2.25d, result["Mixed"]);
+            Assert.AreEqual(1234.57m, result["Money"]);
+            Assert.AreEqual(true, result["Ordered"]);
+            Assert.AreEqual(false, result["Member"]);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = original;
+        }
+    }
+
+    [TestMethod]
+    public void IntegerArithmeticDoesNotNarrowAtInt32Boundaries()
+    {
+        var row = Row();
+        row["Maximum"] = int.MaxValue;
+        row["Minimum"] = int.MinValue;
+        row["One"] = 1;
+        var result = new ProjectOperator("Above = Maximum + One, Below = Minimum - One, Product = Maximum * Maximum").Project(row);
+        Assert.AreEqual(2147483648L, result["Above"]);
+        Assert.AreEqual(-2147483649L, result["Below"]);
+        Assert.AreEqual(4611686014132420609L, result["Product"]);
+    }
+
+    [TestMethod]
+    public void MixedLongRealBoundaryArithmeticUsesRealCarrier()
+    {
+        var row = Row();
+        row["Next"] = 9007199254740993L;
+        row["Real"] = 9007199254740992d;
+        row["Maximum"] = long.MaxValue;
+        row["Minimum"] = long.MinValue;
+        row["Zero"] = 0d;
+        var result = new ProjectOperator("A = Next + Zero, B = Zero + Next, C = Maximum + Zero, D = Minimum + Zero, E = Next - Real, F = Real - Next").Project(row);
+        Assert.AreEqual(9007199254740992d, result["A"]);
+        Assert.AreEqual(result["A"], result["B"]);
+        Assert.AreEqual((double)long.MaxValue, result["C"]);
+        Assert.AreEqual((double)long.MinValue, result["D"]);
+        Assert.AreEqual(0d, result["E"]);
+        Assert.AreEqual(0d, result["F"]);
+    }
+
+    [TestMethod]
+    [DataRow("Next", "Real")]
+    [DataRow("Maximum", "AboveMaximum")]
+    [DataRow("Minimum", "ExactMinimum")]
+    public void MixedLongRealBoundaryComparisonsAreSymmetric(string left, string right)
+    {
+        var row = Row();
+        row["Next"] = 9007199254740993L;
+        row["Real"] = 9007199254740992d;
+        row["Maximum"] = long.MaxValue;
+        row["AboveMaximum"] = 9223372036854775808d;
+        row["Minimum"] = long.MinValue;
+        row["ExactMinimum"] = -9223372036854775808d;
+        // Check consistency without choosing an unverified Kusto boundary comparison rule.
+        var result = new ProjectOperator($"Eq = {left} == {right}, ReverseEq = {right} == {left}, Less = {left} < {right}, ReverseGreater = {right} > {left}, Member = {left} in ({right}), NotMember = {left} !in ({right})").Project(row);
+        Assert.AreEqual(result["Eq"], result["ReverseEq"]);
+        Assert.AreEqual(result["Less"], result["ReverseGreater"]);
+        Assert.AreEqual(result["Eq"], result["Member"]);
+        Assert.AreEqual(!(bool)result["Eq"], result["NotMember"]);
+    }
+
+    [TestMethod]
+    public void ExceptionalRealPredicatesAreInternallyConsistent()
+    {
+        var row = Row();
+        row["Nan"] = double.NaN;
+        row["PosInf"] = double.PositiveInfinity;
+        row["NegInf"] = double.NegativeInfinity;
+        row["Finite"] = 1d;
+        var result = new ProjectOperator("Eq = Nan == Nan, Ne = Nan != Nan, Member = Nan in (Nan), NotMember = Nan !in (Nan), Less = Nan < Finite, ReverseGreater = Finite > Nan, Positive = PosInf > Finite, Negative = NegInf < Finite, Different = PosInf != NegInf, Same = PosInf == PosInf, InfMember = PosInf in (NegInf, PosInf)").Project(row);
+        // NaN equality is intentionally not pinned to CLR Equals or IEEE ==.
+        Assert.AreEqual(result["Eq"], result["Member"]);
+        Assert.AreEqual(result["Ne"], result["NotMember"]);
+        Assert.AreEqual(!(bool)result["Eq"], result["Ne"]);
+        Assert.AreEqual(result["Less"], result["ReverseGreater"]);
+        Assert.AreEqual(true, result["Positive"]);
+        Assert.AreEqual(true, result["Negative"]);
+        Assert.AreEqual(true, result["Different"]);
+        Assert.AreEqual(true, result["Same"]);
+        Assert.AreEqual(true, result["InfMember"]);
+    }
+
     private static Dictionary<string, object> Row() => new(StringComparer.Ordinal)
     {
         ["Number"] = null,
