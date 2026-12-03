@@ -70,6 +70,13 @@ namespace System.Reactive.Kql
 
         internal static bool TryNumericEquality(object left, object right, out bool equal)
         {
+            if ((left is decimal || right is decimal) &&
+                (left is int or long or decimal) && (right is int or long or decimal))
+            {
+                equal = Convert.ToDecimal(left).Equals(Convert.ToDecimal(right));
+                return true;
+            }
+
             if ((left is int or long or double) && (right is int or long or double))
             {
                 equal = left is double || right is double

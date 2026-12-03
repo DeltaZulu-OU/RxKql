@@ -21,6 +21,10 @@ namespace System.Reactive.Kql.Expressions
             if (leftVal == null || rightVal == null)
                 return null;
             
+            if ((leftVal is decimal || rightVal is decimal) &&
+                (leftVal is int or long or decimal) && (rightVal is int or long or decimal))
+                return Compare(Convert.ToDecimal(leftVal), Convert.ToDecimal(rightVal));
+
             // Use a common numeric carrier instead of narrowing the right operand
             // to the left operand's type. Integer-only comparisons retain all bits.
             if ((leftVal is int or long or double) && (rightVal is int or long or double))

@@ -20,6 +20,21 @@ namespace System.Reactive.Kql.Expressions
             if (left == null || right == null)
                 return null;
 
+            if ((left is decimal || right is decimal) &&
+                (left is int or long or decimal) && (right is int or long or decimal))
+            {
+                var a = Convert.ToDecimal(left);
+                var b = Convert.ToDecimal(right);
+                return Operator switch
+                {
+                    "+" => a + b,
+                    "-" => a - b,
+                    "*" => a * b,
+                    "/" => a / b,
+                    _ => throw new InvalidOperationException($"Invalid Operator: {Operator}")
+                };
+            }
+
             // Canonical numeric carriers must not pass through culture-sensitive text
             // or an intermediate double for integer-only arithmetic.
             if ((left is int or long) && (right is int or long))
