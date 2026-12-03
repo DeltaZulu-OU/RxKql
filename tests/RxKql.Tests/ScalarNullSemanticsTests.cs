@@ -393,6 +393,52 @@ public sealed class ScalarNullSemanticsTests
         Assert.AreEqual(true, result["InfMember"]);
     }
 
+    [TestMethod]
+    [DataRow("Maximum + One")]
+    [DataRow("Minimum - One")]
+    [DataRow("Maximum * Two")]
+    [DataRow("Minimum / NegativeOne")]
+    [DataRow("One / Zero")]
+    public void ExceptionalIntegerArithmeticDoesNotProduceWrappedFiniteValues(string expression)
+    {
+        var row = Row();
+        row["Maximum"] = long.MaxValue;
+        row["Minimum"] = long.MinValue;
+        row["One"] = 1L;
+        row["Two"] = 2L;
+        row["NegativeOne"] = -1L;
+        row["Zero"] = 0L;
+        // A safety invariant only. The exact Kusto exceptional-result contract
+        // is not yet established; this does not require either null or an exception.
+        try
+        {
+            IDictionary<string, object> result = new ProjectOperator("Result = " + expression).Project(row);
+            Assert.IsNull(result["Result"], "Exceptional arithmetic must not silently return a finite wrapped value.");
+        }
+        catch (ArithmeticException)
+        {
+            // Current checked CLR path. Not a claim of Kusto runtime compatibility.
+        }
+    }
+
+    [TestMethod]
+    [DataRow("a + b")]
+    [DataRow("b + a")]
+    [DataRow("a - b")]
+    [DataRow("b - a")]
+    [DataRow("a * b")]
+    [DataRow("b * a")]
+    [DataRow("a / b")]
+    [DataRow("b / a")]
+    public void KustoBinderAcceptsMixedDecimalRealArithmeticWithDecimalResult(string expression)
+    {
+        var code = Kusto.Language.KustoCode.ParseAndAnalyze("datatable(a:decimal, b:real)[] | project Result = " + expression);
+        Assert.IsFalse(code.GetDiagnostics().Any(), string.Join("; ", code.GetDiagnostics().Select(d => d.ToString())));
+        Assert.IsInstanceOfType<Kusto.Language.Symbols.TableSymbol>(code.ResultType);
+        var table = (Kusto.Language.Symbols.TableSymbol)code.ResultType;
+        Assert.AreEqual(Kusto.Language.Symbols.ScalarTypes.Decimal, table.Columns.Single().Type);
+    }
+
     private static Dictionary<string, object> Row() => new(StringComparer.Ordinal)
     {
         ["Number"] = null,
