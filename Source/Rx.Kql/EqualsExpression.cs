@@ -30,6 +30,16 @@ namespace System.Reactive.Kql
                     _ => throw new InvalidOperationException(Operator)
                 };
 
+            // Do not round a fractional real to an integer, or narrow a long
+            // to Int32, merely because of operand ordering.
+            if ((leftVal is int or long or double) && (rightVal is int or long or double))
+            {
+                if (leftVal is double || rightVal is double)
+                    return CheckEquals(Convert.ToDouble(leftVal), Convert.ToDouble(rightVal));
+
+                return CheckEquals(Convert.ToInt64(leftVal), Convert.ToInt64(rightVal));
+            }
+
             switch (leftVal)
             {
 

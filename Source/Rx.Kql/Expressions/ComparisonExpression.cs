@@ -21,6 +21,27 @@ namespace System.Reactive.Kql.Expressions
             if (leftVal == null || rightVal == null)
                 return null;
             
+            // Use a common numeric carrier instead of narrowing the right operand
+            // to the left operand's type. Integer-only comparisons retain all bits.
+            if ((leftVal is int or long or double) && (rightVal is int or long or double))
+            {
+                if (leftVal is double || rightVal is double)
+                {
+                    var a = Convert.ToDouble(leftVal);
+                    var b = Convert.ToDouble(rightVal);
+                    return Operator switch
+                    {
+                        "<" => a < b,
+                        ">" => a > b,
+                        "<=" => a <= b,
+                        ">=" => a >= b,
+                        _ => throw new InvalidOperationException(Operator)
+                    };
+                }
+
+                return Compare(Convert.ToInt64(leftVal), Convert.ToInt64(rightVal));
+            }
+
             if (leftVal is ushort)
             {
                 return Compare((ushort)leftVal, Convert.ToUInt16(rightVal));
