@@ -20,6 +20,36 @@ namespace System.Reactive.Kql.Expressions
             if (left == null || right == null)
                 return null;
 
+            // Canonical numeric carriers must not pass through culture-sensitive text
+            // or an intermediate double for integer-only arithmetic.
+            if ((left is int or long) && (right is int or long))
+            {
+                var a = Convert.ToInt64(left);
+                var b = Convert.ToInt64(right);
+                return Operator switch
+                {
+                    "+" => checked(a + b),
+                    "-" => checked(a - b),
+                    "*" => checked(a * b),
+                    "/" => a / b,
+                    _ => throw new InvalidOperationException($"Invalid Operator: {Operator}")
+                };
+            }
+
+            if ((left is int or long or double) && (right is int or long or double))
+            {
+                var a = Convert.ToDouble(left);
+                var b = Convert.ToDouble(right);
+                return Operator switch
+                {
+                    "+" => a + b,
+                    "-" => a - b,
+                    "*" => a * b,
+                    "/" => a / b,
+                    _ => throw new InvalidOperationException($"Invalid Operator: {Operator}")
+                };
+            }
+
             var leftValue = RxKqlCommonFunctions.ParseNumericExpressionItem(left.ToString());
             var rightValue = RxKqlCommonFunctions.ParseNumericExpressionItem(right.ToString());
 

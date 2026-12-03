@@ -43,7 +43,9 @@ namespace System.Reactive.Kql.Expressions
 
                 bool match = caseInsensitive
                     ? string.Compare(left.ToString(), value.ToString(), true, CultureInfo.InvariantCulture) == 0
-                    : RxKqlCommonFunctions.TryConvert(value, left.GetType(), out var converted) && left.Equals(converted);
+                    : EqualsExpression.TryNumericEquality(left, value, out var equal)
+                        ? equal
+                        : RxKqlCommonFunctions.TryConvert(value, left.GetType(), out var converted) && left.Equals(converted);
                 if (match)
                     return true;
             }

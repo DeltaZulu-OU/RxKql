@@ -32,13 +32,13 @@ namespace System.Reactive.Kql
 
             // Do not round a fractional real to an integer, or narrow a long
             // to Int32, merely because of operand ordering.
-            if ((leftVal is int or long or double) && (rightVal is int or long or double))
-            {
-                if (leftVal is double || rightVal is double)
-                    return CheckEquals(Convert.ToDouble(leftVal), Convert.ToDouble(rightVal));
-
-                return CheckEquals(Convert.ToInt64(leftVal), Convert.ToInt64(rightVal));
-            }
+            if (TryNumericEquality(leftVal, rightVal, out var equal))
+                return Operator switch
+                {
+                    "==" => equal,
+                    "!=" => !equal,
+                    _ => throw new InvalidOperationException(Operator)
+                };
 
             switch (leftVal)
             {
@@ -66,6 +66,20 @@ namespace System.Reactive.Kql
                 default:
                     throw new ArgumentException($"Unsupported type {leftVal.GetType()}");
             }
+        }
+
+        internal static bool TryNumericEquality(object left, object right, out bool equal)
+        {
+            if ((left is int or long or double) && (right is int or long or double))
+            {
+                equal = left is double || right is double
+                    ? Convert.ToDouble(left).Equals(Convert.ToDouble(right))
+                    : Convert.ToInt64(left).Equals(Convert.ToInt64(right));
+                return true;
+            }
+
+            equal = false;
+            return false;
         }
 
         private bool CheckEquals<T>(T a, T b) where T : IEquatable<T>
