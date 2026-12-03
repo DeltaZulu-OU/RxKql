@@ -199,6 +199,52 @@ public sealed class ScalarNullSemanticsTests
         Assert.AreEqual(expected, projected["Result"]);
     }
 
+    [TestMethod]
+    public void ArithmeticPreservesIntegerResultCarrierAndPrecision()
+    {
+        var row = Row();
+        row["Small"] = 1;
+        row["Large"] = 9007199254740992L;
+        row["Negative"] = -5L;
+        IDictionary<string, object> result = new ProjectOperator("Sum = Large + Small, Difference = Large - Small, Product = Large * Small, Quotient = Negative / 2, IntSum = Small + Small").Project(row);
+        Assert.AreEqual(9007199254740993L, result["Sum"]);
+        Assert.AreEqual(9007199254740991L, result["Difference"]);
+        Assert.AreEqual(9007199254740992L, result["Product"]);
+        Assert.AreEqual(-2L, result["Quotient"]);
+        Assert.AreEqual(2L, result["IntSum"]);
+    }
+
+    [TestMethod]
+    public void ArithmeticPreservesRealResultCarrier()
+    {
+        var row = Row();
+        row["Real"] = 2.0d;
+        row["Int"] = 5L;
+        IDictionary<string, object> result = new ProjectOperator("A = Int / Real, B = Real / Int, C = Real + Int").Project(row);
+        Assert.AreEqual(2.5d, result["A"]);
+        Assert.AreEqual(0.4d, result["B"]);
+        Assert.AreEqual(7.0d, result["C"]);
+    }
+
+    [TestMethod]
+    [DataRow("One in (Fraction)", false)]
+    [DataRow("Fraction in (One)", false)]
+    [DataRow("One !in (Fraction)", true)]
+    [DataRow("Small in (Large)", false)]
+    [DataRow("Small !in (Large)", true)]
+    [DataRow("Small in (One)", true)]
+    public void NumericMembershipUsesSameEqualityAsScalarComparison(string expression, bool expected)
+    {
+        var row = Row();
+        row["Fraction"] = 1.25d;
+        row["One"] = 1L;
+        row["Small"] = 1;
+        row["Large"] = (long)int.MaxValue + 1;
+        IDictionary<string, object> output = new ProjectOperator("Result = " + expression).Project(row);
+        Assert.AreEqual(expected, output["Result"]);
+        Assert.AreEqual(expected, new WhereOperator(expression).Evaluate(row));
+    }
+
     private static Dictionary<string, object> Row() => new(StringComparer.Ordinal)
     {
         ["Number"] = null,
