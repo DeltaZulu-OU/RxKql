@@ -465,6 +465,42 @@ public sealed class ScalarNullSemanticsTests
         Assert.AreEqual(expected == true, new WhereOperator(expression).Evaluate(row));
     }
 
+    [TestMethod]
+    [DataRow("49152", 49152)]
+    [DataRow("65535", 65535)]
+    [DataRow("0042", 42)]
+    [DataRow("invalid", null)]
+    [DataRow("", null)]
+    [DataRow("2147483648", null)]
+    [DataRow(null, null)]
+    public void ToIntConvertsLexicalValuesAndReturnsNullOnFailure(string input, int? expected)
+    {
+        var row = Row();
+        row["Input"] = input;
+        IDictionary<string, object> result = new ProjectOperator("Result = toint(Input)").Project(row);
+        Assert.AreEqual((object)expected, result["Result"]);
+    }
+
+    [TestMethod]
+    [DataRow("PositiveReal", 2)]
+    [DataRow("NegativeReal", -2)]
+    [DataRow("DecimalValue", 2)]
+    [DataRow("LargeLong", null)]
+    [DataRow("NaNValue", null)]
+    [DataRow("Infinity", null)]
+    public void ToIntTruncatesRepresentableNumericValues(string field, int? expected)
+    {
+        var row = Row();
+        row["PositiveReal"] = 2.3d;
+        row["NegativeReal"] = -2.3d;
+        row["DecimalValue"] = 2.3m;
+        row["LargeLong"] = (long)int.MaxValue + 1;
+        row["NaNValue"] = double.NaN;
+        row["Infinity"] = double.PositiveInfinity;
+        IDictionary<string, object> result = new ProjectOperator("Result = toint(" + field + ")").Project(row);
+        Assert.AreEqual((object)expected, result["Result"]);
+    }
+
     private static Dictionary<string, object> Row() => new(StringComparer.Ordinal)
     {
         ["Number"] = null,
