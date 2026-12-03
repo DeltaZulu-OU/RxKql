@@ -439,6 +439,32 @@ public sealed class ScalarNullSemanticsTests
         Assert.AreEqual(Kusto.Language.Symbols.ScalarTypes.Decimal, table.Columns.Single().Type);
     }
 
+    [TestMethod]
+    [DataRow("Number between (0 .. 10)", null)]
+    [DataRow("Number !between (0 .. 10)", null)]
+    [DataRow("Value between (Number .. 0)", false)]
+    [DataRow("Value between (0 .. Number)", null)]
+    [DataRow("Value !between (Number .. 0)", true)]
+    [DataRow("Value !between (0 .. Number)", null)]
+    [DataRow("Small between (Large .. Large)", false)]
+    [DataRow("One between (Fraction .. Two)", false)]
+    [DataRow("Fraction between (One .. Two)", true)]
+    [DataRow("One !between (Fraction .. Two)", true)]
+    [DataRow("Port between (49152 .. 65535)", true)]
+    public void NumericBetweenUsesNullableInclusiveComparisons(string expression, bool? expected)
+    {
+        var row = Row();
+        row["Small"] = 1;
+        row["Large"] = (long)int.MaxValue + 1;
+        row["One"] = 1L;
+        row["Two"] = 2L;
+        row["Fraction"] = 1.25d;
+        row["Port"] = 49152;
+        IDictionary<string, object> result = new ProjectOperator("Result = " + expression).Project(row);
+        Assert.AreEqual((object)expected, result["Result"]);
+        Assert.AreEqual(expected == true, new WhereOperator(expression).Evaluate(row));
+    }
+
     private static Dictionary<string, object> Row() => new(StringComparer.Ordinal)
     {
         ["Number"] = null,
