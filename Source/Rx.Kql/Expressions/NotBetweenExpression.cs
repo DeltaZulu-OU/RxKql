@@ -28,8 +28,7 @@ namespace System.Reactive.Kql.Expressions
             var low = Low.GetValue(evt);
             var high = High.GetValue(evt);
 
-            // Negate the return from this Expression, as it's NOT between.
-            return !RxKqlCommonFunctions.EvaluateBetween(v, low, high);
+            return RxKqlCommonFunctions.EvaluateNullableRange(v, low, high, negated: true);
         }
 
         public override string ToString()

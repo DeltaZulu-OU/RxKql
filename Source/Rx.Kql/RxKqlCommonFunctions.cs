@@ -357,35 +357,18 @@ namespace System.Reactive.Kql
             return match.Success;
         }
 
-        public static bool EvaluateBetween(object value, object low, object high)
+        public static bool EvaluateBetween(object value, object low, object high) =>
+            EvaluateNullableRange(value, low, high, negated: false) == true;
+
+        internal static bool? EvaluateNullableRange(object value, object low, object high, bool negated)
         {
-            if (value is int)
-            {
-                var lowInt = Convert.ToInt32(low);
-                var highInt = Convert.ToInt32(high);
-                return CompareLessEqual(lowInt, (int) value) && CompareLessEqual((int) value, highInt);
-            }
-
-            if (value is long)
-            {
-                var lowLong = Convert.ToInt64(low);
-                var highLong = Convert.ToInt64(high);
-                return CompareLessEqual(lowLong, (long) value) && CompareLessEqual((long) value, highLong);
-            }
-
-            if (value is DateTime)
-            {
-                var lowDate = Convert.ToDateTime(low);
-                var highDate = Convert.ToDateTime(high);
-                return CompareLessEqual(lowDate, (DateTime) value) && CompareLessEqual((DateTime) value, highDate);
-            }
-
-            throw new NotImplementedException();
-        }
-
-        private static bool CompareLessEqual<T>(T a, T b) where T : IComparable
-        {
-            return a.CompareTo(b) <= 0;
+            // Use the same typed comparisons and nullable truth table as the
+            // equivalent pair of KQL relational predicates.
+            if (negated)
+                return Expressions.ComparisonExpression.CompareValues(value, low, "<") |
+                    Expressions.ComparisonExpression.CompareValues(value, high, ">");
+            return Expressions.ComparisonExpression.CompareValues(value, low, ">=") &
+                Expressions.ComparisonExpression.CompareValues(value, high, "<=");
         }
 
         public static bool EvaluateAgoFunction(IDictionary<string, object> value, string column, string increment, string op)

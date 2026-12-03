@@ -26,7 +26,7 @@ namespace System.Reactive.Kql.Expressions
             var value = Value.GetValue(evt);
             var low = Low.GetValue(evt);
             var high = High.GetValue(evt);
-            return RxKqlCommonFunctions.EvaluateBetween(value, low, high);
+            return RxKqlCommonFunctions.EvaluateNullableRange(value, low, high, negated: false);
         }
 
         public override string ToString()
