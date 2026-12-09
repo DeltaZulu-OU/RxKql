@@ -23,6 +23,14 @@ namespace System.Reactive.Kql
     public static class RxExtensions
     {
         public static IObservable<IDictionary<string, object>> KustoQuery(this IObservable<IDictionary<string, object>> source, string query)
+            => KustoQuery(source, query, null);
+
+        // A single observation of each row reaching the first filter, or the
+        // final stage when no filter exists. The existing tokenized compiler
+        // still constructs each stage exactly once.
+        internal static IObservable<IDictionary<string, object>> KustoQuery(
+            this IObservable<IDictionary<string, object>> source, string query,
+            Action<IDictionary<string, object>> observePreparedRow)
         {
             var kq = KustoCode.Parse(query);
             IDictionary<string, object> letValues = new Dictionary<string, object>();
@@ -37,6 +45,7 @@ namespace System.Reactive.Kql
             var lexicalTokens = TokenParser.ParseTokens(query, ParseOptions.Default.WithAlwaysProduceEndTokens(true));
             string[] pipeline = SplitExpressions(lexicalTokens).ToArray();
             var result = source;
+            var observed = false;
 
             foreach (string p in pipeline)
             {
@@ -48,6 +57,11 @@ namespace System.Reactive.Kql
                 switch (op)
                 {
                     case "where":
+                        if (!observed && observePreparedRow != null)
+                        {
+                            result = result.Do(observePreparedRow);
+                            observed = true;
+                        }
                         result = result.Where(args);
                         break;
 
@@ -83,6 +97,9 @@ namespace System.Reactive.Kql
                         throw new NotImplementedException($"KustoQuery observable does not implement the operator: {op}");
                 }
             }
+
+            if (!observed && observePreparedRow != null)
+                result = result.Do(observePreparedRow);
 
             return result;
         }

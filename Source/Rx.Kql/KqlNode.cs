@@ -66,10 +66,22 @@ namespace System.Reactive.Kql
         ///     Creates an new KqlNode instance and initializes the KqlQueryList, FailedKqlQueryList and
         ///     SubscriptionReferenceDisposables.
         /// </summary>
-        public KqlNode()
+        public KqlNode() : this(null)
         {
+        }
+
+        /// <summary>
+        /// Observe each query's prepared row synchronously before its first
+        /// filter, or at its final stage if there is no filter. The observer
+        /// must not mutate the row. Exceptions follow query failure recovery.
+        /// </summary>
+        public KqlNode(Action<KqlQuery, IDictionary<string, object>> observePreparedRow)
+        {
+            ObservePreparedRow = observePreparedRow;
             InitializeKqlQueryLists();
         }
+
+        internal Action<KqlQuery, IDictionary<string, object>> ObservePreparedRow { get; }
 
         /// <summary>
         ///     Adds all the KQL queries defined in the specified *.csl file to the KqlNode.
@@ -594,9 +606,12 @@ namespace System.Reactive.Kql
             // The original query cannot change on the KqlQuery class, which leads to consumer confusion.
             Query = query;
 
+            var observer = Node.ObservePreparedRow;
+            Action<IDictionary<string, object>> capture = observer == null ? null : row => observer(this, row);
+
             if (pipeIndex != -1) // This means there is at least one Pipe
             {
-                Subscription = Input.KustoQuery(Query.Substring(pipeIndex + 1).Trim())
+                Subscription = Input.KustoQuery(Query.Substring(pipeIndex + 1).Trim(), capture)
                     .Subscribe(d =>
                     {
                         KqlOutput a = new KqlOutput
@@ -613,7 +628,9 @@ namespace System.Reactive.Kql
             }
             else // If there is no pipe in the query, we are just getting everything
             {
-                Subscription = Input.Subscribe(d =>
+                var rows = capture == null ? (IObservable<IDictionary<string, object>>)Input
+                    : System.Reactive.Linq.Observable.Do(Input, capture);
+                Subscription = rows.Subscribe(d =>
                 {
                     KqlOutput a = new KqlOutput
                     {

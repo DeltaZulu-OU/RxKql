@@ -10,7 +10,7 @@ namespace System.Reactive.Kql
     // such as Subscribe, IDisposable, and the order of constructing event pipelines
     public class KqlNodeHub
     {
-        public KqlNode _node = new KqlNode();
+        public KqlNode _node;
         public IDisposable _outputSubscription;
         public Dictionary<string, IDisposable> _inputSubscriptions = new Dictionary<string, IDisposable>();
 
@@ -76,8 +76,14 @@ namespace System.Reactive.Kql
         /// You can also use the static methods FromFiles() or FromKqlQuery() to instantiate KqlNodeHub.
         /// </summary>
         /// <param name="delegateOutput">Action&lt;KqlOutput&gt; - the structure of the query output as a KqlOutput instance.</param>
-        public KqlNodeHub(Action<KqlOutput> delegateOutput)
+        public KqlNodeHub(Action<KqlOutput> delegateOutput) : this(delegateOutput, null)
         {
+        }
+
+        public KqlNodeHub(Action<KqlOutput> delegateOutput,
+            Action<KqlQuery, IDictionary<string, object>> observePreparedRow)
+        {
+            _node = new KqlNode(observePreparedRow);
             _outputSubscription = _node.Subscribe(delegateOutput);
         }
 
