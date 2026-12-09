@@ -12,7 +12,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # macOS temporarily excluded due to runner availability; restore when available.
+        os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -41,7 +42,7 @@ jobs:
             grep -q 'has no vulnerable packages' <<< "$output"
           done
       # The package-list command does not evaluate the Windows-only project on non-Windows hosts.
-      # The full solution is still restored and cross-built on all three hosts above.
+      # The full solution is still restored and cross-built on both hosts above.
       - name: Audit Windows Forms sample graph
         if: runner.os == 'Windows'
         shell: bash
