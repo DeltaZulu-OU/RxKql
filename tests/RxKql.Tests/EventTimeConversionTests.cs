@@ -14,7 +14,7 @@ public sealed class EventTimeConversionTests
     public void FailedConversionProducesNullRatherThanAbortingTheRow(string input)
     {
         var row = new Dictionary<string, object> { ["SourceTime"] = input };
-        var output = new ExtendOperator("EventTime = todatetime(SourceTime)").Extend(row);
+        IDictionary<string, object> output = new ExtendOperator("EventTime = todatetime(SourceTime)").Extend(row);
         Assert.IsTrue(output.ContainsKey("EventTime"));
         Assert.IsNull(output["EventTime"]);
         Assert.IsTrue(new WhereOperator("isnull(EventTime)").Evaluate(output));
@@ -31,7 +31,7 @@ public sealed class EventTimeConversionTests
     {
         var expected = new DateTime(2024, 3, 9, 10, 11, 12, DateTimeKind.Utc).AddTicks(fractionTicks);
         var row = new Dictionary<string, object> { ["SourceTime"] = input, ["Expected"] = expected };
-        var output = new ExtendOperator("EventTime = todatetime(SourceTime)").Extend(row);
+        IDictionary<string, object> output = new ExtendOperator("EventTime = todatetime(SourceTime)").Extend(row);
         Assert.IsInstanceOfType<DateTime>(output["EventTime"]);
         var actual = (DateTime)output["EventTime"];
         Assert.AreEqual(DateTimeKind.Utc, actual.Kind);
@@ -47,7 +47,7 @@ public sealed class EventTimeConversionTests
         foreach (var value in new object[] { expected, new DateTimeOffset(expected).ToOffset(TimeSpan.FromHours(2)) })
         {
             var row = new Dictionary<string, object> { ["SourceTime"] = value };
-            var output = new ProjectOperator("EventTime = todatetime(SourceTime)").Project(row);
+            IDictionary<string, object> output = new ProjectOperator("EventTime = todatetime(SourceTime)").Project(row);
             Assert.IsInstanceOfType<DateTime>(output["EventTime"]);
             var actual = (DateTime)output["EventTime"];
             Assert.AreEqual(DateTimeKind.Utc, actual.Kind);
@@ -59,8 +59,10 @@ public sealed class EventTimeConversionTests
     public void ExplicitNullConversionDoesNotPoisonFollowingRows()
     {
         var op = new ExtendOperator("EventTime = todatetime(SourceTime)");
-        Assert.IsNull(op.Extend(new Dictionary<string, object> { ["SourceTime"] = null })["EventTime"]);
+        IDictionary<string, object> missing = op.Extend(new Dictionary<string, object> { ["SourceTime"] = null });
+        Assert.IsNull(missing["EventTime"]);
         var expected = new DateTime(2024, 3, 9, 10, 11, 12, DateTimeKind.Utc);
-        Assert.AreEqual(expected, op.Extend(new Dictionary<string, object> { ["SourceTime"] = expected })["EventTime"]);
+        IDictionary<string, object> valid = op.Extend(new Dictionary<string, object> { ["SourceTime"] = expected });
+        Assert.AreEqual(expected, valid["EventTime"]);
     }
 }
