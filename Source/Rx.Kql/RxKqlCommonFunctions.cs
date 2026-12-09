@@ -22,6 +22,10 @@ namespace System.Reactive.Kql
 
         public static string[] SupportedDateTimeFormatStrings =
         {
+            "yyyy-MM-dd'T'HH:mm:ss'Z'",
+            "yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'",
+            "yyyy-MM-dd'T'HH:mm:sszzz",
+            "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFzzz",
             "M/d/yyyy h:mm:ss tt",
             "M/d/yyyy h:mm tt",
             "MM/dd/yyyy hh:mm:ss",

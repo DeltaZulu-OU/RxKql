@@ -22,15 +22,21 @@ namespace System.Reactive.Kql
 
         public override object GetValue(IDictionary<string, object> evt)
         {
-            var argument = Arguments[0].GetValue(evt).ToString().Trim('"', ' ', '\'');
-            DateTimeOffset result;
-            if (!DateTimeParser.TryParseDatetime(argument, out result))
+            // Preserve typed instants without a culture-dependent text round trip.
+            // Source-specific interpretation of unzoned/local evidence belongs
+            // to the acquisition and declaration boundary, not this function.
+            switch (Arguments[0].GetValue(evt))
             {
-                throw new ArgumentException(
-                    $"Parameter of todatetime function is expected to be in one of the following formats.\r\n{string.Join(", ", RxKqlCommonFunctions.SupportedDateTimeFormatStrings)}");
+                case DateTime value when value.Kind == DateTimeKind.Utc:
+                    return value;
+                case DateTimeOffset value:
+                    return value.UtcDateTime;
+                case string text when DateTimeParser.TryParseDatetime(text.Trim('"', ' ', '\''), out var parsed):
+                    return parsed.UtcDateTime;
+                default:
+                    // KQL todatetime returns null for ordinary conversion failure.
+                    return null;
             }
-
-            return result;
         }
     }
 }
