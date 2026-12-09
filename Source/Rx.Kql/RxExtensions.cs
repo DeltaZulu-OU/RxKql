@@ -91,41 +91,40 @@ namespace System.Reactive.Kql
         {
             WhereOperator where = new WhereOperator(expression);
 
-            return Observable.Create<IDictionary<string, object>>(
-                observer => source.Subscribe(e =>
+            // Catch only evaluation failures. Rx owns notification propagation
+            // and must not reinterpret a downstream observer exception.
+            return Observable.Where(source, e =>
+            {
+                try
                 {
-                    try
-                    {
-                        if (where.Evaluate(e))
-                        {
-                            observer.OnNext(e);
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        RxKqlEventSource.Log.LogException(JsonConvert.SerializeObject(new { Expression = expression, Exception = ex.ToString() }));
-                        observer.OnError(ex);
-                    }
-                }));
+                    return where.Evaluate(e);
+                }
+                catch (Exception ex)
+                {
+                    RxKqlEventSource.Log.LogException(JsonConvert.SerializeObject(new { Expression = expression, Exception = ex.ToString() }));
+                    throw;
+                }
+            });
         }
 
         public static IObservable<IDictionary<string, object>> ProjectExpressions(this IObservable<IDictionary<string, object>> source, string expression)
         {
-            var project = new ProjectOperator(expression);
-            return Observable.Create<IDictionary<string, object>>(
-                observer => source.Subscribe(e =>
+            ProjectOperator project = new ProjectOperator(expression);
+
+            // Catch only evaluation failures. Rx owns notification propagation
+            // and must not reinterpret a downstream observer exception.
+            return Observable.Select(source, e =>
+            {
+                try
                 {
-                    try
-                    {
-                        var r = project.Project(e);
-                        observer.OnNext(r);
-                    }
-                    catch (Exception ex)
-                    {
-                        RxKqlEventSource.Log.LogException(ex.ToString());
-                        observer.OnError(ex);
-                    }
-                }));
+                    return (IDictionary<string, object>)project.Project(e);
+                }
+                catch (Exception ex)
+                {
+                    RxKqlEventSource.Log.LogException(ex.ToString());
+                    throw;
+                }
+            });
         }
 
         public static IObservable<IDictionary<string, object>> ProjectAwayExpressions(this IObservable<IDictionary<string, object>> source, string expression)
@@ -168,21 +167,22 @@ namespace System.Reactive.Kql
 
         public static IObservable<IDictionary<string, object>> Extend(this IObservable<IDictionary<string, object>> source, string expression)
         {
-            var extend = new ExtendOperator(expression);
-            return Observable.Create<IDictionary<string, object>>(
-                observer => source.Subscribe(e =>
+            ExtendOperator extend = new ExtendOperator(expression);
+
+            // Catch only evaluation failures. Rx owns notification propagation
+            // and must not reinterpret a downstream observer exception.
+            return Observable.Select(source, e =>
+            {
+                try
                 {
-                    try
-                    {
-                        var r = extend.Extend(e);
-                        observer.OnNext(r);
-                    }
-                    catch (Exception ex)
-                    {
-                        RxKqlEventSource.Log.LogException(ex.ToString());
-                        observer.OnError(ex);
-                    }
-                }));
+                    return (IDictionary<string, object>)extend.Extend(e);
+                }
+                catch (Exception ex)
+                {
+                    RxKqlEventSource.Log.LogException(ex.ToString());
+                    throw;
+                }
+            });
         }
 
         public static IObservable<IDictionary<string, object>> Evaluate(this IObservable<IDictionary<string, object>> source, string expression)
